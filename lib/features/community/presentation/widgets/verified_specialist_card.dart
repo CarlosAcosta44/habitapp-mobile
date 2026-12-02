@@ -6,12 +6,14 @@ const _kGreen = Color(0xFF0F8A5D);
 
 class VerifiedSpecialistCard extends StatelessWidget {
   final VerifiedSpecialistItem specialist;
+  final bool isLinked;
   final VoidCallback onViewProfile;
   final VoidCallback onBookSession;
 
   const VerifiedSpecialistCard({
     super.key,
     required this.specialist,
+    this.isLinked = false,
     required this.onViewProfile,
     required this.onBookSession,
   });
@@ -85,7 +87,7 @@ class VerifiedSpecialistCard extends StatelessWidget {
 
           const SizedBox(height: 12),
 
-          // Bottom buttons row: "Ver perfil" & "Agendar sesión"
+          // Bottom buttons row: "Ver perfil" & "Vincular / Desvincular"
           Row(
             children: [
               Expanded(
@@ -99,7 +101,7 @@ class VerifiedSpecialistCard extends StatelessWidget {
                     ),
                     alignment: Alignment.center,
                     child: Text(
-                      'Mensaje',
+                      'Ver perfil',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -116,11 +118,11 @@ class VerifiedSpecialistCard extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 9),
                     decoration: BoxDecoration(
-                      color: _kBlue,
+                      color: isLinked ? _kGreen : _kBlue,
                       borderRadius: BorderRadius.circular(14),
                       boxShadow: [
                         BoxShadow(
-                          color: _kBlue.withValues(alpha: 0.25),
+                          color: (isLinked ? _kGreen : _kBlue).withValues(alpha: 0.25),
                           blurRadius: 6,
                           offset: const Offset(0, 2),
                         ),
@@ -128,7 +130,7 @@ class VerifiedSpecialistCard extends StatelessWidget {
                     ),
                     alignment: Alignment.center,
                     child: Text(
-                      'Agendar sesión',
+                      isLinked ? 'Vinculado ✓' : 'Vincular',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,

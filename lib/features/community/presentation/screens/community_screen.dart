@@ -9,6 +9,9 @@ import '../widgets/create_forum_dialog.dart';
 import '../widgets/forum_post_card.dart';
 import '../widgets/verified_specialist_card.dart';
 import '../../../profile/providers/profile_provider.dart';
+import '../../../coach/data/repositories/coach_repository.dart';
+import '../../../coach/providers/coach_dashboard_provider.dart';
+import '../../data/models/community_feed_models.dart';
 import 'challenges_screen.dart';
 
 const _kBlue = Color(0xFF2D82FA);
@@ -23,6 +26,124 @@ class CommunityScreen extends ConsumerStatefulWidget {
 
 class _CommunityScreenState extends ConsumerState<CommunityScreen> {
   final ScrollController _scrollController = ScrollController();
+
+  Future<void> _toggleTrainerLink(
+    VerifiedSpecialistItem specialist,
+    bool currentlyLinked,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final repo = ref.read(coachRepositoryProvider);
+      if (currentlyLinked) {
+        await repo.unlinkMyTrainer(specialist.id);
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text('Te has desvinculado de ${specialist.name}'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      } else {
+        await repo.linkMyTrainer(specialist.id);
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text('Ahora estás vinculado con ${specialist.name}'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+      ref.invalidate(myTrainersProvider);
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
+  }
+
+  void _showSpecialistProfileSheet(
+    VerifiedSpecialistItem specialist,
+    bool isLinked,
+  ) {
+    final cs = Theme.of(context).colorScheme;
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  CircleAvatar(
+                    radius: 28,
+                    backgroundColor: specialist.avatarUrl.isEmpty ? _kBlue : null,
+                    backgroundImage: specialist.avatarUrl.isNotEmpty
+                        ? NetworkImage(specialist.avatarUrl)
+                        : null,
+                    child: specialist.avatarUrl.isEmpty
+                        ? const Icon(Icons.person, color: Colors.white, size: 28)
+                        : null,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          specialist.name,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          specialist.specialty,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: _kGreen,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Al vincularte con este especialista, podrá hacer seguimiento a tu progreso de hábitos, asignarte rutinas personalizadas y enviarte recomendaciones.',
+                style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant, height: 1.4),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: isLinked ? Colors.redAccent : _kBlue,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    _toggleTrainerLink(specialist, isLinked);
+                  },
+                  icon: Icon(isLinked ? Icons.link_off_rounded : Icons.person_add_alt_1),
+                  label: Text(isLinked ? 'Desvincular entrenador' : 'Vincular como mi entrenador'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -386,31 +507,38 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: isDark ? _kGreen.withValues(alpha: 0.2) : const Color(0xFFE6F4EE),
-                              borderRadius: BorderRadius.circular(8),
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: isDark ? _kGreen.withValues(alpha: 0.2) : const Color(0xFFE6F4EE),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(
+                                Icons.verified_user_outlined,
+                                color: _kGreen,
+                                size: 18,
+                              ),
                             ),
-                            child: const Icon(
-                              Icons.verified_user_outlined,
-                              color: _kGreen,
-                              size: 18,
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                'Especialistas Verificados',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: colorScheme.onSurface,
+                                ),
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Especialistas Verificados',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: colorScheme.onSurface,
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       GestureDetector(
                         onTap: () => notifier.setFilter(3),
                         child: const Text(
@@ -436,20 +564,17 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                   const SizedBox(height: 12),
 
                   ...state.specialists.map((specialist) {
+                    final myTrainers = ref.watch(myTrainersProvider).value ?? const [];
+                    final isLinked = myTrainers.any(
+                      (t) => t.idEntrenador == specialist.id,
+                    );
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: VerifiedSpecialistCard(
                         specialist: specialist,
-                        onViewProfile: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Funcionalidad no disponible')),
-                          );
-                        },
-                        onBookSession: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Funcionalidad no disponible')),
-                          );
-                        },
+                        isLinked: isLinked,
+                        onViewProfile: () => _showSpecialistProfileSheet(specialist, isLinked),
+                        onBookSession: () => _toggleTrainerLink(specialist, isLinked),
                       ),
                     );
                   }),

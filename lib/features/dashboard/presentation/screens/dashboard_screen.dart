@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../auth/presentation/screens/splash_screen.dart';
+import '../../../../core/auth/role_utils.dart';
 
 import '../../../habits/presentation/widgets/habit_card.dart';
 import '../../../habits/providers/habits_provider.dart';
@@ -106,55 +107,64 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           BoxShadow(color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.02), blurRadius: 10, offset: const Offset(0, 4)),
         ],
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: List.generate(7, (index) {
-          final offsetFromToday = index - 3;
-          final dayDate = now.add(Duration(days: offsetFromToday));
-          final isSelected = offsetFromToday == _selectedDayOffset;
-          final dayName = _getShortDayName(dayDate.weekday);
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Row(
+          children: List.generate(7, (index) {
+            final offsetFromToday = index - 3;
+            final dayDate = now.add(Duration(days: offsetFromToday));
+            final isSelected = offsetFromToday == _selectedDayOffset;
+            final dayName = _getShortDayName(dayDate.weekday);
 
-          return GestureDetector(
-            onTap: () => setState(() => _selectedDayOffset = offsetFromToday),
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-              decoration: BoxDecoration(
-                color: isSelected ? Theme.of(context).colorScheme.primary : Colors.transparent,
-                borderRadius: BorderRadius.circular(16),
+            return Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() => _selectedDayOffset = offsetFromToday),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+                  decoration: BoxDecoration(
+                    color: isSelected ? Theme.of(context).colorScheme.primary : Colors.transparent,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        dayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: isSelected ? Theme.of(context).colorScheme.surface : Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '${dayDate.day}',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
+                            color: isSelected ? Theme.of(context).colorScheme.surface : Theme.of(context).colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        width: 4,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: _resolveWeekDotColor(isSelected, offsetFromToday),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              child: Column(
-                children: [
-                  Text(
-                    dayName,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: isSelected ? Theme.of(context).colorScheme.surface : Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${dayDate.day}',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
-                      color: isSelected ? Theme.of(context).colorScheme.surface : Theme.of(context).colorScheme.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Container(
-                    width: 4,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: _resolveWeekDotColor(isSelected, offsetFromToday),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }),
+            );
+          }),
+        ),
       ),
     );
   }
@@ -200,39 +210,97 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     );
   }
 
+  double _extractRetoProgress(Map<dynamic, dynamic> reto) {
+    final rawPct = reto['progreso_porcentaje'] ?? reto['progressPercentage'];
+    if (rawPct is num) {
+      return (rawPct > 1 ? rawPct / 100.0 : rawPct.toDouble()).clamp(0.0, 1.0);
+    }
+    final current = (reto['progreso_usuario'] ??
+        reto['currentProgress'] ??
+        reto['current_progress'] ??
+        reto['progreso'] ??
+        0);
+    final target = (reto['duracion_dias'] ??
+        reto['targetCount'] ??
+        reto['target_count'] ??
+        reto['meta'] ??
+        7);
+    final currentNum = current is num ? current.toDouble() : double.tryParse(current.toString()) ?? 0.0;
+    final targetNum = target is num ? target.toDouble() : double.tryParse(target.toString()) ?? 7.0;
+    if (targetNum <= 0) return 0.0;
+    return (currentNum / targetNum).clamp(0.0, 1.0);
+  }
+
+  String _extractRetoId(Map<dynamic, dynamic> reto) {
+    return (reto['id'] ?? reto['id_reto'] ?? reto['idReto'] ?? reto['idreto'] ?? '').toString();
+  }
+
   Widget _buildRetosCarousel(AsyncValue<List<dynamic>> retosAsync) {
     return SizedBox(
       height: 170,
       child: retosAsync.when(
         data: (retos) {
           if (retos.isEmpty) {
-            return Center(
-              child: Text('No hay retos activos.', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            return Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.4),
+                ),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    'Aún no estás inscrito en ningún reto.',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: () => context.push('/challenges'),
+                    icon: const Icon(Icons.emoji_events_outlined, size: 18),
+                    label: const Text('Explorar retos'),
+                  ),
+                ],
+              ),
             );
           }
           return ListView.separated(
             scrollDirection: Axis.horizontal,
             clipBehavior: Clip.none,
             itemCount: retos.length,
-            separatorBuilder: (_, i) => const SizedBox(width: 16),
+            separatorBuilder: (_, _) => const SizedBox(width: 16),
             itemBuilder: (context, index) {
-              final reto = retos[index];
+              final reto = retos[index] as Map<dynamic, dynamic>;
               final color = index % 2 == 0 ? Theme.of(context).colorScheme.secondary : const Color(0xFF0F8A5D);
-              final progresoMock = index % 2 == 0 ? 0.2 : 0.45;
+              final progress = _extractRetoProgress(reto);
+              final retoId = _extractRetoId(reto);
+              final puntos = reto['puntosRecompensa'] ?? reto['puntos_recompensa'] ?? reto['puntos'] ?? 50;
 
-              return _ChallengeCard(
-                title: reto['titulo'] ?? 'Reto',
-                subtitle: reto['descripcion'] ?? 'Únete ahora',
-                progressText: '${(progresoMock * 100).toInt()}% completado',
-                progress: progresoMock,
-                color: color,
-                badgeText: '${reto['puntosRecompensa'] ?? 50} pts',
+              return GestureDetector(
+                onTap: retoId.isNotEmpty
+                    ? () => context.push('/community/challenge/$retoId')
+                    : null,
+                child: _ChallengeCard(
+                  title: (reto['titulo'] ?? reto['nombre'] ?? 'Reto').toString(),
+                  subtitle: (reto['descripcion'] ?? 'Reto activo').toString(),
+                  progressText: '${(progress * 100).round()}% completado',
+                  progress: progress,
+                  color: color,
+                  badgeText: '$puntos pts',
+                ),
               );
             },
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => const Center(child: Text('Error al cargar retos')),
+        error: (_, _) => const Center(child: Text('Error al cargar retos')),
       ),
     );
   }
@@ -256,6 +324,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         child: RefreshIndicator(
           onRefresh: () async {
             await ref.read(habitsDashboardProvider.notifier).refresh();
+            ref.invalidate(retosProvider);
           },
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -286,6 +355,24 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       ),
                       Row(
                         children: [
+                          if (canAccessCoachPortal(profileState.value?.nombrerol))
+                            IconButton(
+                              tooltip: 'Portal del Entrenador',
+                              icon: Icon(
+                                Icons.fitness_center_rounded,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                              onPressed: () => context.push('/coach'),
+                            ),
+                          if (canAccessAdminPanel(profileState.value?.nombrerol))
+                            IconButton(
+                              tooltip: 'Panel de Administración',
+                              icon: Icon(
+                                Icons.admin_panel_settings_outlined,
+                                color: Theme.of(context).colorScheme.secondary,
+                              ),
+                              onPressed: () => context.push('/admin'),
+                            ),
                           GestureDetector(
                             onTap: () => context.push('/profile'),
                             child: CircleAvatar(
@@ -478,7 +565,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                             children: [
                               Text('Tus retos', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
                               GestureDetector(
-                                onTap: () {},
+                                onTap: () => context.push('/challenges'),
                                 child: const Row(
                                   children: [
                                     Text('Ver todos', style: TextStyle(color: Color(0xFF0F8A5D), fontWeight: FontWeight.w700, fontSize: 13)),
@@ -498,7 +585,36 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     );
                   },
                   loading: () => const Center(child: Padding(padding: EdgeInsets.all(32.0), child: CircularProgressIndicator())),
-                  error: (error, _) => Center(child: Text('Error: $error')),
+                  error: (error, _) => Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 48.0),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.cloud_off_rounded,
+                            size: 48,
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            error.toString().replaceFirst('Exception: ', ''),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          ElevatedButton.icon(
+                            onPressed: () => ref.invalidate(habitsDashboardProvider),
+                            icon: const Icon(Icons.refresh_rounded, size: 18),
+                            label: const Text('Reintentar'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),

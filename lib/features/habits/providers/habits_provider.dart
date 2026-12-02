@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import '../../auth/providers/auth_provider.dart';
 import '../../profile/providers/profile_provider.dart';
 import '../data/models/category_model.dart';
 import '../data/models/create_habit_dto.dart';
@@ -26,6 +27,10 @@ class HabitsDashboardNotifier extends _$HabitsDashboardNotifier {
 
   @override
   Future<List<HabitModel>> build() async {
+    final isAuthenticated = ref.watch(authProvider).value ?? false;
+    if (!isAuthenticated) {
+      return [];
+    }
     final repository = ref.watch(habitsRepositoryProvider);
     return repository.getDashboardHabits();
   }
