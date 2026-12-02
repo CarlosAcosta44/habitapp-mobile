@@ -222,26 +222,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ),
                   const SizedBox(height: 12),
 
-                  // Botones sociales
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _SocialButton(
-                          imageAsset: 'assets/images/google_logo.png',
-                          fallbackIcon: Icons.g_mobiledata_rounded,
-                          color: Colors.red,
-                          onTap: _continueWithSocial,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _SocialButton(
-                          fallbackIcon: Icons.facebook,
-                          color: Theme.of(context).brightness == Brightness.dark ? Colors.blueAccent : Colors.blue.shade800,
-                          onTap: _continueWithSocial,
-                        ),
-                      ),
-                    ],
+                  // Botón social (solo Google)
+                  _SocialButton(
+                    imageAsset: 'assets/images/google_logo.png',
+                    fallbackIcon: Icons.g_mobiledata_rounded,
+                    color: Colors.red,
+                    onTap: _continueWithSocial,
                   ),
                   const SizedBox(height: 24),
 

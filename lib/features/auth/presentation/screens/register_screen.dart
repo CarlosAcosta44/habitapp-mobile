@@ -478,48 +478,28 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                             ),
                             const SizedBox(height: 20),
 
-                            // ── Botones Sociales ──
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: ElevatedButton.icon(
-                                    onPressed: () async {
-                                      await ref.read(authProvider.notifier).signInWithGoogle();
-                                    },
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-                                      foregroundColor: Theme.of(context).colorScheme.onSurface,
-                                      elevation: 0,
-                                      minimumSize: const Size(0, 48),
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                    ),
-                                    icon: Image.asset(
-                                      'assets/images/google_logo.png',
-                                      width: 18,
-                                      height: 18,
-                                      errorBuilder: (context, error, stackTrace) => const Icon(Icons.g_mobiledata_rounded, color: Colors.red, size: 22),
-                                    ),
-                                    label: const Text('Google', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                                  ),
+                            // ── Botón Social (Google) ──
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton.icon(
+                                onPressed: () async {
+                                  await ref.read(authProvider.notifier).signInWithGoogle();
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                  foregroundColor: Theme.of(context).colorScheme.onSurface,
+                                  elevation: 0,
+                                  minimumSize: const Size(double.infinity, 48),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                 ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: ElevatedButton.icon(
-                                    onPressed: () async {
-                                      await ref.read(authProvider.notifier).signInWithFacebook();
-                                    },
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-                                      foregroundColor: Theme.of(context).colorScheme.onSurface,
-                                      elevation: 0,
-                                      minimumSize: const Size(0, 48),
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                    ),
-                                    icon: Icon(Icons.facebook, color: Colors.blue.shade700, size: 20),
-                                    label: const Text('Facebook', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                                  ),
+                                icon: Image.asset(
+                                  'assets/images/google_logo.png',
+                                  width: 18,
+                                  height: 18,
+                                  errorBuilder: (context, error, stackTrace) => const Icon(Icons.g_mobiledata_rounded, color: Colors.red, size: 22),
                                 ),
-                              ],
+                                label: const Text('Continuar con Google', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                              ),
                             ),
                           ],
                         ),
