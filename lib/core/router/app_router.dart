@@ -26,6 +26,9 @@ import '../../features/community/presentation/screens/challenge_detail_screen.da
 import '../../features/community/presentation/screens/forum_detail_screen.dart';
 import '../../features/auth/presentation/screens/complete_profile_screen.dart';
 import '../../features/profile/providers/profile_provider.dart';
+import '../../features/coach/presentation/screens/coach_dashboard_screen.dart';
+import '../../features/admin/presentation/screens/admin_dashboard_screen.dart';
+import '../auth/role_utils.dart';
 
 part 'app_router.g.dart';
 
@@ -95,6 +98,13 @@ String? _evaluateAppRedirect(Ref ref, GoRouterState state) {
   }
 
   if (_isAuthOrGateLocation(loc) || (loc == _kCompleteProfilePath && profile != null)) {
+    return '/';
+  }
+
+  if (loc == '/admin' && profile != null && !canAccessAdminPanel(profile.nombrerol)) {
+    return '/';
+  }
+  if (loc == '/coach' && profile != null && !canAccessCoachPortal(profile.nombrerol)) {
     return '/';
   }
   return null;
@@ -228,6 +238,14 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: _kCompleteProfilePath,
         builder: (context, state) => const CompleteProfileScreen(),
+      ),
+      GoRoute(
+        path: '/coach',
+        builder: (context, state) => const CoachDashboardScreen(),
+      ),
+      GoRoute(
+        path: '/admin',
+        builder: (context, state) => const AdminDashboardScreen(),
       ),
     ],
     redirect: (context, state) => _evaluateAppRedirect(ref, state),

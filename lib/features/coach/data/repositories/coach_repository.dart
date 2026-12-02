@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../../core/network/dio_client.dart';
 import '../models/client_summary_model.dart';
+import '../models/my_trainer_model.dart';
 import '../models/routine_summary_model.dart';
 
 part 'coach_repository.g.dart';
@@ -106,6 +107,88 @@ class CoachRepository {
     } on DioException catch (e) {
       throw Exception(
         e.response?.data?['message'] ?? 'Error al desvincular cliente',
+      );
+    }
+  }
+
+  Future<RoutineSummary> createRoutine({
+    required String name,
+    String? description,
+    String tipo = 'Bienestar',
+    String nivel = 'Intermedio',
+    int duracion = 30,
+    List<String> habitNames = const [],
+  }) async {
+    try {
+      final response = await _dio.post('/coach/routines', data: {
+        'name': name,
+        if (description != null && description.isNotEmpty) 'description': description,
+        'tipo': tipo,
+        'nivel': nivel,
+        'duracion': duracion,
+        'habits': habitNames
+            .where((h) => h.trim().isNotEmpty)
+            .map((h) => {'habit_name': h.trim(), 'frequency': 'Diario'})
+            .toList(),
+      });
+      return RoutineSummary.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw Exception(
+        e.response?.data?['message'] ?? 'Error al crear rutina',
+      );
+    }
+  }
+
+  Future<void> deleteRoutine(String routineId) async {
+    try {
+      await _dio.delete('/coach/routines/$routineId');
+    } on DioException catch (e) {
+      throw Exception(
+        e.response?.data?['message'] ?? 'Error al eliminar rutina',
+      );
+    }
+  }
+
+  Future<List<MyTrainerInfo>> getMyTrainers() async {
+    try {
+      final response = await _dio.get('/users/me/trainer');
+      final data = response.data;
+      if (data is Map<String, dynamic> && data['trainers'] is List) {
+        return (data['trainers'] as List)
+            .whereType<Map<String, dynamic>>()
+            .map(MyTrainerInfo.fromJson)
+            .toList();
+      }
+      if (data is List) {
+        return data
+            .whereType<Map<String, dynamic>>()
+            .map(MyTrainerInfo.fromJson)
+            .toList();
+      }
+      return [];
+    } on DioException catch (e) {
+      throw Exception(
+        e.response?.data?['message'] ?? 'Error al obtener entrenador vinculado',
+      );
+    }
+  }
+
+  Future<void> linkMyTrainer(String trainerId) async {
+    try {
+      await _dio.post('/users/me/trainer/$trainerId');
+    } on DioException catch (e) {
+      throw Exception(
+        e.response?.data?['message'] ?? 'Error al vincular entrenador',
+      );
+    }
+  }
+
+  Future<void> unlinkMyTrainer(String trainerId) async {
+    try {
+      await _dio.delete('/users/me/trainer/$trainerId');
+    } on DioException catch (e) {
+      throw Exception(
+        e.response?.data?['message'] ?? 'Error al desvincular entrenador',
       );
     }
   }
