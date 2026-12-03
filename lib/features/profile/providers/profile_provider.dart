@@ -3,11 +3,22 @@ import '../data/models/user_profile.dart';
 import '../data/models/user_stats.dart';
 import '../data/profile_repository.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../auth/providers/auth_provider.dart';
 
 part 'profile_provider.g.dart';
 
 @riverpod
 Future<UserStats> profileStats(Ref ref) async {
+  final isAuthenticated = ref.watch(authProvider).value ?? false;
+  if (!isAuthenticated) {
+    return UserStats(
+      activeHabitsCount: 0,
+      tasaExito: 0,
+      diasTotales: 0,
+      rachaActual: 0,
+    );
+  }
+  ref.watch(profileProvider);
   return ref.watch(profileRepositoryProvider).getUserStats();
 }
 
@@ -15,6 +26,8 @@ Future<UserStats> profileStats(Ref ref) async {
 class ProfileNotifier extends _$ProfileNotifier {
   @override
   FutureOr<UserProfile?> build() async {
+    final isAuthenticated = ref.watch(authProvider).value ?? false;
+    if (!isAuthenticated) return null;
     return _fetchProfile();
   }
 

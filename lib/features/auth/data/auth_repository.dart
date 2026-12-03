@@ -71,41 +71,6 @@ class AuthRepository {
     }
   }
 
-  Future<Map<String, dynamic>> loginWithFacebook(String accessToken) async {
-    try {
-      final response = await _dio.post('/auth/facebook', data: {
-        'accessToken': accessToken,
-      });
-      return response.data as Map<String, dynamic>;
-    } on DioException catch (e) {
-      throw Exception(
-          e.response?.data['message'] ?? 'Error al iniciar sesión con Facebook');
-    }
-  }
-
-  Future<void> linkWithFacebook(String accessToken) async {
-    try {
-      await _dio.post('/auth/facebook', data: {
-        'accessToken': accessToken,
-      });
-    } on DioException catch (e) {
-      throw Exception(
-          e.response?.data['message'] ?? 'Error al vincular con Facebook');
-    }
-  }
-
-  Future<Map<String, dynamic>> loginWithApple(String identityToken) async {
-    try {
-      final response = await _dio.post('/auth/apple/token', data: {
-        'token': identityToken,
-      });
-      return response.data as Map<String, dynamic>;
-    } on DioException catch (e) {
-      throw Exception(
-          e.response?.data['message'] ?? 'Error al iniciar sesión con Apple');
-    }
-  }
-
   Future<void> resetPassword(String email) async {
     try {
       await _dio.post(

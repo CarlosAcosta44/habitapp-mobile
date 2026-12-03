@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/auth/role_utils.dart';
+import '../../../coach/data/models/my_trainer_model.dart';
+import '../../../coach/data/repositories/coach_repository.dart';
+import '../../../coach/providers/coach_dashboard_provider.dart';
+import '../widgets/legal_document_sheet.dart';
 
 import '../../../auth/providers/auth_provider.dart';
 import '../../../profile/providers/profile_provider.dart';
@@ -119,6 +124,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildProfileCard(profileState, userStatsAsync),
+            if (canAccessCoachPortal(profileState.value?.nombrerol) ||
+                canAccessAdminPanel(profileState.value?.nombrerol)) ...[
+              const SizedBox(height: 24),
+              _buildSectionHeader('PANELES DE GESTIÓN', Icons.workspace_premium_outlined),
+              _buildRolePanelsCard(profileState.value?.nombrerol),
+            ],
             const SizedBox(height: 24),
             _buildSectionHeader('PREFERENCIAS DE LA APP', Icons.tune),
             _buildThemeCard(themeMode),
@@ -146,10 +157,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             _buildSectionHeader('CUENTAS VINCULADAS', Icons.link),
             _buildLinkedAccountsCard(),
             const SizedBox(height: 24),
-            _buildSectionHeader('ACOMPAÑAMIENTO', Icons.psychology_outlined),
-            _buildCoachCard(),
+            _buildSectionHeader('ACOMPAÑAMIENTO PROFESIONAL', Icons.psychology_outlined),
+            _buildCoachCard(ref.watch(myTrainersProvider)),
             const SizedBox(height: 12),
-            _buildHelpCard(),
+            _buildLegalCard(),
             const SizedBox(height: 32),
             SizedBox(
               width: double.infinity,
@@ -561,13 +572,128 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  Widget _buildCoachCard() {
+  Future<void> _confirmUnlinkTrainer(MyTrainerInfo trainer) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Desvincular entrenador'),
+        content: Text('¿Deseas desvincularte de ${trainer.fullName}?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Desvincular'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      await ref.read(coachRepositoryProvider).unlinkMyTrainer(trainer.idEntrenador);
+      ref.invalidate(myTrainersProvider);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Entrenador desvinculado correctamente'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString().replaceFirst('Exception: ', '')),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    }
+  }
+
+  Widget _buildCoachCard(AsyncValue<List<MyTrainerInfo>> trainersAsync) {
+    final cs = Theme.of(context).colorScheme;
+    return trainersAsync.when(
+      loading: () => Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: cs.surface,
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: const Center(child: CircularProgressIndicator()),
+      ),
+      error: (_, _) => _buildNoTrainerCard(cs),
+      data: (trainers) {
+        if (trainers.isEmpty) {
+          return _buildNoTrainerCard(cs);
+        }
+        return Column(
+          children: trainers.map((tr) => _buildLinkedTrainerCard(tr, cs)).toList(),
+        );
+      },
+    );
+  }
+
+  Widget _buildNoTrainerCard(ColorScheme cs) {
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        color: cs.surface,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Theme.of(context).colorScheme.surfaceContainerHighest),
+        border: Border.all(color: cs.surfaceContainerHighest),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: cs.primary.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Icon(Icons.groups_outlined, color: cs.primary, size: 24),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'No tienes un entrenador vinculado actualmente',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+              color: cs.onSurface,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Conéctate con un especialista certificado en la comunidad para recibir rutinas de hábitos personalizadas y seguimiento diario.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+          ),
+          const SizedBox(height: 14),
+          FilledButton.icon(
+            onPressed: () => context.go('/community'),
+            icon: const Icon(Icons.explore_outlined, size: 18),
+            label: const Text('Explorar Entrenadores en Comunidad'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLinkedTrainerCard(MyTrainerInfo trainer, ColorScheme cs) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: cs.surface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: cs.surfaceContainerHighest),
       ),
       child: Column(
         children: [
@@ -577,96 +703,184 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.orange.withValues(alpha: 0.1),
+                  color: Colors.green.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.orange.shade300),
                 ),
-                child: Row(
-                  children: [
-                    Icon(Icons.calendar_today_outlined, size: 12, color: Colors.orange.shade800),
-                    const SizedBox(width: 4),
-                    Text('Próxima sesión', style: TextStyle(color: Colors.orange.shade800, fontSize: 10, fontWeight: FontWeight.bold)),
-                  ],
+                child: const Text(
+                  'Supervisión Activa',
+                  style: TextStyle(
+                    color: Colors.green,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
-              Text('En 2 días', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11, fontWeight: FontWeight.bold)),
+              if (trainer.fechaInicio != null && trainer.fechaInicio!.isNotEmpty)
+                Text(
+                  'Desde ${trainer.fechaInicio}',
+                  style: TextStyle(
+                    color: cs.onSurfaceVariant,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           Row(
             children: [
               CircleAvatar(
-                radius: 20,
-                backgroundColor: Theme.of(context).colorScheme.outlineVariant,
-                backgroundImage: const AssetImage('assets/images/paisaje-dashboard.png'), // placeholder
+                radius: 22,
+                backgroundColor: cs.primary.withValues(alpha: 0.15),
+                backgroundImage: trainer.avatarUrl != null && trainer.avatarUrl!.isNotEmpty
+                    ? NetworkImage(trainer.avatarUrl!)
+                    : null,
+                child: trainer.avatarUrl == null || trainer.avatarUrl!.isEmpty
+                    ? Icon(Icons.person_outline, color: cs.primary)
+                    : null,
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Dra. Elena Vidal', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Theme.of(context).colorScheme.onSurface)),
-                    Text('Especialista en hábitos - Mindfulness', style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                    Text(
+                      trainer.fullName,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: cs.onSurface,
+                      ),
+                    ),
+                    Text(
+                      trainer.especialidad,
+                      style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                    ),
                   ],
                 ),
               ),
+              IconButton(
+                tooltip: 'Desvincular entrenador',
+                icon: const Icon(Icons.link_off_rounded, color: Colors.redAccent),
+                onPressed: () => _confirmUnlinkTrainer(trainer),
+              ),
             ],
           ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Theme.of(context).scaffoldBackgroundColor,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.event, color: Theme.of(context).colorScheme.primary, size: 16),
-                    const SizedBox(width: 8),
-                    Text('Jueves, 18:00 hrs (45 min)', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 12, fontWeight: FontWeight.bold)),
-                  ],
-                ),
-                Text('Ver enlace', style: TextStyle(color: Theme.of(context).colorScheme.secondary, fontSize: 11, fontWeight: FontWeight.bold)),
-              ],
-            ),
-          )
         ],
       ),
     );
   }
 
-  Widget _buildHelpCard() {
+  Widget _buildLegalCard() {
+    final cs = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        color: cs.surface,
         borderRadius: BorderRadius.circular(24),
       ),
-      child: Row(
+      child: Column(
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: Theme.of(context).scaffoldBackgroundColor,
-              borderRadius: BorderRadius.circular(12),
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+            leading: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(Icons.privacy_tip_outlined, color: cs.primary, size: 20),
             ),
-            child: Icon(Icons.help_outline, color: Theme.of(context).colorScheme.onSurface, size: 20),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Centro de Ayuda y\nPreguntas', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Theme.of(context).colorScheme.onSurface, height: 1.2)),
-                Text('Guías rápidas, FAQs y soporte técnico', style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant)),
-              ],
+            title: Text(
+              'Política de Privacidad',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: cs.onSurface),
             ),
+            subtitle: Text(
+              'Cómo protegemos y tratamos tus datos',
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+            ),
+            trailing: Icon(Icons.chevron_right, color: cs.onSurfaceVariant, size: 20),
+            onTap: () => showLegalDocumentSheet(context, LegalDocumentType.privacy),
           ),
-          Icon(Icons.chevron_right, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 20),
+          const Divider(height: 1, indent: 20, endIndent: 20),
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+            leading: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(Icons.gavel_outlined, color: cs.secondary, size: 20),
+            ),
+            title: Text(
+              'Condiciones del Servicio',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: cs.onSurface),
+            ),
+            subtitle: Text(
+              'Términos de uso y convivencia en HabitApp',
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+            ),
+            trailing: Icon(Icons.chevron_right, color: cs.onSurfaceVariant, size: 20),
+            onTap: () => showLegalDocumentSheet(context, LegalDocumentType.terms),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRolePanelsCard(String? roleName) {
+    final showCoach = canAccessCoachPortal(roleName);
+    final showAdmin = canAccessAdminPanel(roleName);
+    final cs = Theme.of(context).colorScheme;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: cs.surface,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: cs.shadow.withValues(alpha: 0.02),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          if (showCoach)
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              leading: Icon(Icons.fitness_center_rounded, color: cs.primary),
+              title: const Text(
+                'Portal del Entrenador',
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+              ),
+              subtitle: Text(
+                'Gestiona alumnos, rutinas y recomendaciones',
+                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
+              ),
+              trailing: Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
+              onTap: () => context.push('/coach'),
+            ),
+          if (showCoach && showAdmin)
+            const Divider(height: 1, indent: 20, endIndent: 20),
+          if (showAdmin)
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              leading: Icon(Icons.admin_panel_settings_outlined, color: cs.secondary),
+              title: const Text(
+                'Panel de Administración',
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+              ),
+              subtitle: Text(
+                'Gestión de usuarios, roles y moderación comunitaria',
+                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
+              ),
+              trailing: Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
+              onTap: () => context.push('/admin'),
+            ),
         ],
       ),
     );
@@ -692,25 +906,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 try {
                   await ref.read(authProvider.notifier).linkWithGoogle();
                   scaffoldMessenger.showSnackBar(const SnackBar(content: Text('Cuenta de Google vinculada'), backgroundColor: Colors.green));
-                } catch(e) {
-                  scaffoldMessenger.showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: Colors.red));
-                }
-              },
-              child: const Text('Vincular'),
-            ),
-          ),
-          const Divider(height: 1, indent: 20, endIndent: 20),
-          ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-            leading: const Icon(Icons.facebook, color: Colors.blue, size: 28),
-            title: const Text('Facebook', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
-            subtitle: Text('Vincular cuenta', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13)),
-            trailing: TextButton(
-              onPressed: () async {
-                final scaffoldMessenger = ScaffoldMessenger.of(context);
-                try {
-                  await ref.read(authProvider.notifier).linkWithFacebook();
-                  scaffoldMessenger.showSnackBar(const SnackBar(content: Text('Cuenta de Facebook vinculada'), backgroundColor: Colors.green));
                 } catch(e) {
                   scaffoldMessenger.showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: Colors.red));
                 }
