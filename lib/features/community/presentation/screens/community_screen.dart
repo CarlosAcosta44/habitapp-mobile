@@ -16,6 +16,7 @@ import 'challenges_screen.dart';
 
 const _kBlue = Color(0xFF2D82FA);
 const _kGreen = Color(0xFF0F8A5D);
+const _kExceptionPrefix = 'Exception: ';
 
 class CommunityScreen extends ConsumerStatefulWidget {
   const CommunityScreen({super.key});
@@ -55,7 +56,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
     } catch (e) {
       messenger.showSnackBar(
         SnackBar(
-          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          content: Text(e.toString().replaceFirst(_kExceptionPrefix, '')),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -193,7 +194,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('No se pudo añadir el hábito: ${e.toString().replaceAll('Exception: ', '')}'),
+          content: Text('No se pudo añadir el hábito: ${e.toString().replaceAll(_kExceptionPrefix, '')}'),
           backgroundColor: Colors.red,
         ),
       );
@@ -217,7 +218,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error al eliminar: ${e.toString().replaceAll('Exception: ', '')}'),
+          content: Text('Error al eliminar: ${e.toString().replaceAll(_kExceptionPrefix, '')}'),
           backgroundColor: Colors.red,
         ),
       );

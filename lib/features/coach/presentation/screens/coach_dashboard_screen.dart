@@ -7,6 +7,8 @@ import '../../providers/assign_routine_provider.dart';
 import '../../providers/coach_dashboard_provider.dart';
 import '../widgets/assign_routine_bottom_sheet.dart';
 
+const _kExceptionPrefix = 'Exception: ';
+
 class CoachDashboardScreen extends ConsumerStatefulWidget {
   const CoachDashboardScreen({super.key});
 
@@ -130,7 +132,7 @@ class _CoachDashboardScreenState extends ConsumerState<CoachDashboardScreen>
           );
       _showSnack('Recomendación enviada');
     } catch (e) {
-      _showSnack(e.toString().replaceFirst('Exception: ', ''), isError: true);
+      _showSnack(e.toString().replaceFirst(_kExceptionPrefix, ''), isError: true);
     }
   }
 
@@ -160,7 +162,7 @@ class _CoachDashboardScreenState extends ConsumerState<CoachDashboardScreen>
       _showSnack('Alumno desvinculado');
       _refreshAll();
     } catch (e) {
-      _showSnack(e.toString().replaceFirst('Exception: ', ''), isError: true);
+      _showSnack(e.toString().replaceFirst(_kExceptionPrefix, ''), isError: true);
     }
   }
 
@@ -190,7 +192,7 @@ class _CoachDashboardScreenState extends ConsumerState<CoachDashboardScreen>
       _showSnack('Rutina eliminada');
       _refreshAll();
     } catch (e) {
-      _showSnack(e.toString().replaceFirst('Exception: ', ''), isError: true);
+      _showSnack(e.toString().replaceFirst(_kExceptionPrefix, ''), isError: true);
     }
   }
 
@@ -282,7 +284,7 @@ class _ClientsTab extends StatelessWidget {
     return clientsAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (err, _) => _ErrorState(
-        message: err.toString().replaceFirst('Exception: ', ''),
+        message: err.toString().replaceFirst(_kExceptionPrefix, ''),
         onRetry: onRefresh,
       ),
       data: (clients) => RefreshIndicator(
@@ -443,7 +445,7 @@ class _RoutinesTab extends StatelessWidget {
     return routinesAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (err, _) => _ErrorState(
-        message: err.toString().replaceFirst('Exception: ', ''),
+        message: err.toString().replaceFirst(_kExceptionPrefix, ''),
         onRetry: onRefresh,
       ),
       data: (routines) => RefreshIndicator(
@@ -594,7 +596,7 @@ class _LinkClientBottomSheet extends ConsumerWidget {
                               if (ctx.mounted) Navigator.of(ctx).pop();
                               onLinked();
                             } catch (e) {
-                              onError(e.toString().replaceFirst('Exception: ', ''));
+                              onError(e.toString().replaceFirst(_kExceptionPrefix, ''));
                             }
                           },
                           child: const Text('Vincular'),
@@ -734,7 +736,7 @@ class _CreateRoutineDialogState extends ConsumerState<_CreateRoutineDialog> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+          SnackBar(content: Text(e.toString().replaceFirst(_kExceptionPrefix, ''))),
         );
       }
     } finally {

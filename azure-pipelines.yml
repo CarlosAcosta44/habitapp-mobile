@@ -46,8 +46,8 @@ stages:
               fi
             displayName: 'Preparar archivo .env desde .env.example (asset requerido en pubspec.yaml)'
 
-          - script: flutter pub get
-            displayName: 'Instalar dependencias Dart/Flutter (flutter pub get)'
+          - script: flutter pub get --enforce-lockfile
+            displayName: 'Instalar dependencias Dart/Flutter bloqueadas (flutter pub get --enforce-lockfile)'
 
           - script: flutter analyze
             displayName: 'Análisis estático Dart (flutter analyze)'

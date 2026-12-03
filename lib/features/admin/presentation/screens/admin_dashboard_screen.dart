@@ -4,6 +4,8 @@ import '../../data/models/admin_user_model.dart';
 import '../../data/repositories/admin_repository.dart';
 import '../../providers/admin_provider.dart';
 
+const _kExceptionPrefix = 'Exception: ';
+
 class AdminDashboardScreen extends ConsumerStatefulWidget {
   const AdminDashboardScreen({super.key});
 
@@ -50,7 +52,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
       _showSnack('Rol de ${user.fullName} actualizado a $newRole');
       _refreshAll();
     } catch (e) {
-      _showSnack(e.toString().replaceFirst('Exception: ', ''), isError: true);
+      _showSnack(e.toString().replaceFirst(_kExceptionPrefix, ''), isError: true);
     }
   }
 
@@ -61,7 +63,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
       _showSnack('Estado de ${user.fullName} cambiado a $nextStatus');
       _refreshAll();
     } catch (e) {
-      _showSnack(e.toString().replaceFirst('Exception: ', ''), isError: true);
+      _showSnack(e.toString().replaceFirst(_kExceptionPrefix, ''), isError: true);
     }
   }
 
@@ -91,7 +93,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen>
       _showSnack('Foro eliminado correctamente');
       _refreshAll();
     } catch (e) {
-      _showSnack(e.toString().replaceFirst('Exception: ', ''), isError: true);
+      _showSnack(e.toString().replaceFirst(_kExceptionPrefix, ''), isError: true);
     }
   }
 
@@ -165,7 +167,7 @@ class _OverviewTab extends StatelessWidget {
     return usersAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (err, _) => _AdminErrorState(
-        message: err.toString().replaceFirst('Exception: ', ''),
+        message: err.toString().replaceFirst(_kExceptionPrefix, ''),
         onRetry: onRefresh,
       ),
       data: (paginated) {
@@ -275,7 +277,7 @@ class _UsersTab extends StatelessWidget {
     return usersAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (err, _) => _AdminErrorState(
-        message: err.toString().replaceFirst('Exception: ', ''),
+        message: err.toString().replaceFirst(_kExceptionPrefix, ''),
         onRetry: onRefresh,
       ),
       data: (paginated) {
@@ -441,7 +443,7 @@ class _ModerationTab extends StatelessWidget {
     return forumsAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (err, _) => _AdminErrorState(
-        message: err.toString().replaceFirst('Exception: ', ''),
+        message: err.toString().replaceFirst(_kExceptionPrefix, ''),
         onRetry: onRefresh,
       ),
       data: (forums) => RefreshIndicator(
