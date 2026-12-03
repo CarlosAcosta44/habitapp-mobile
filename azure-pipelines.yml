@@ -1,0 +1,69 @@
+# ==============================================================================
+# Azure Pipelines — HabitApp Mobile (Flutter 3.47.0 · Dart 3 · Android APK)
+# Repositorio: HabitAppOrg/HabitApp/habitapp-mobile
+# ==============================================================================
+# Etapas:
+#   1. CI (develop y main): Flutter 3.47.0 -> pub get -> flutter analyze -> flutter test --coverage
+#   2. Build Release APK (en main): flutter build apk --release -> Publica artefacto app-release.apk
+# ==============================================================================
+
+trigger:
+  branches:
+    include:
+      - develop
+      - main
+
+pr:
+  branches:
+    include:
+      - develop
+      - main
+
+variables:
+  FLUTTER_VERSION: '3.47.0'
+  FLUTTER_ROOT: '$(Agent.ToolsDirectory)/flutter'
+
+stages:
+  - stage: CI_Mobile_Validate
+    displayName: 'CI — Análisis Estático y Pruebas Flutter'
+    jobs:
+      - job: AnalyzeAndTestMobile
+        displayName: 'Analizar y probar habitapp-mobile'
+        pool:
+          vmImage: 'ubuntu-latest'
+        steps:
+          - script: |
+              if [ ! -d "$(FLUTTER_ROOT)" ]; then
+                git clone https://github.com/flutter/flutter.git -b $(FLUTTER_VERSION) --depth 1 "$(FLUTTER_ROOT)"
+              fi
+              echo "##vso[task.prependpath]$(FLUTTER_ROOT)/bin"
+              "$(FLUTTER_ROOT)/bin/flutter" --version
+            displayName: 'Instalar Flutter SDK $(FLUTTER_VERSION)'
+
+          - script: |
+              if [ ! -f .env ]; then
+                cp .env.example .env
+              fi
+            displayName: 'Preparar archivo .env desde .env.example (asset requerido en pubspec.yaml)'
+
+          - script: flutter pub get --enforce-lockfile
+            displayName: 'Instalar dependencias Dart/Flutter bloqueadas (flutter pub get --enforce-lockfile)'
+
+          - script: flutter analyze
+            displayName: 'Análisis estático Dart (flutter analyze)'
+
+          - script: flutter test --coverage
+            displayName: 'Ejecutar pruebas unitarias y de widgets (flutter test --coverage)'
+
+          - script: flutter build apk --release
+            displayName: 'Compilar instalador Android Release (app-release.apk)'
+            condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+
+          - task: PublishBuildArtifacts@1
+            displayName: 'Publicar artefacto app-release.apk'
+            condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+            inputs:
+              PathtoPublish: 'build/app/outputs/flutter-apk/app-release.apk'
+              ArtifactName: 'habitapp-mobile-apk'
+              publishLocation: 'Container'
+

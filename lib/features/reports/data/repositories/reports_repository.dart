@@ -11,64 +11,75 @@ class ReportsRepository {
 
   ReportsRepository(this._dio);
 
+  int _asInt(dynamic value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value) ?? 0;
+    return 0;
+  }
+
+  double _asDouble(dynamic value) {
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value) ?? 0.0;
+    return 0.0;
+  }
+
+  List<ChartDataPoint> _parseWeeklyProgress(List<dynamic> volumenSemanal) {
+    const diasSemana = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+    final weeklyProgress = <ChartDataPoint>[];
+    for (int i = 0; i < volumenSemanal.length && i < diasSemana.length; i++) {
+      weeklyProgress.add(ChartDataPoint(
+        label: diasSemana[i],
+        value: _asDouble(volumenSemanal[i]),
+      ));
+    }
+    return weeklyProgress;
+  }
+
+  List<ChartDataPoint> _parseMonthlyProgress(List<dynamic> consistenciaMes) {
+    return consistenciaMes
+        .whereType<Map>()
+        .map((item) => ChartDataPoint(
+              label: (item['fecha'] ?? '').toString(),
+              value: _asDouble(item['activos']),
+            ))
+        .toList();
+  }
+
+  InsightData? _parseInsight(dynamic raw, {bool includeStreak = false}) {
+    if (raw is! Map) return null;
+    return InsightData(
+      name: (raw['nombre'] ?? 'Hábito').toString(),
+      streak: includeStreak ? _asInt(raw['racha']) : 0,
+      rate: _asDouble(raw['rate']),
+    );
+  }
+
+  HabitStats _mapToHabitStats(Map<String, dynamic> data) {
+    final globalCompliance = _asDouble(data['cumplimiento_global']);
+    return HabitStats(
+      weeklyCompliancePercentage: globalCompliance,
+      monthlyCompliancePercentage: globalCompliance,
+      completedDays: _asInt(data['total_cumplido']),
+      totalExpectedDays: _asInt(data['total_esperado']),
+      currentStreak: _asInt(data['racha_actual']),
+      maxStreak: _asInt(data['racha_maxima']),
+      accumulatedPoints: _asInt(data['puntos_totales']),
+      smartInsight: (data['insight'] ?? 'Continúa así para mantener tu consistencia.').toString(),
+      weeklyProgress: _parseWeeklyProgress(data['volumen_semanal'] is List ? data['volumen_semanal'] as List : const []),
+      monthlyProgress: _parseMonthlyProgress(data['consistencia_mes'] is List ? data['consistencia_mes'] as List : const []),
+      mostConsistentHabit: _parseInsight(data['mas_constante'], includeStreak: true),
+      improvementOpportunity: _parseInsight(data['oportunidad_mejora']),
+    );
+  }
+
   Future<HabitStats> getHabitStats(String currentUserId, {String? targetUserId}) async {
     final idToFetch = targetUserId ?? currentUserId;
     try {
       final response = await _dio.get('/reports/user/$idToFetch');
 
       if (response.statusCode == 200) {
-        final data = response.data as Map<String, dynamic>;
-        
-        final List<dynamic> volumenSemanal = data['volumen_semanal'] ?? [];
-        final diasSemana = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-        final weeklyProgress = <ChartDataPoint>[];
-        for (int i = 0; i < volumenSemanal.length && i < diasSemana.length; i++) {
-          weeklyProgress.add(ChartDataPoint(
-            label: diasSemana[i],
-            value: (volumenSemanal[i] as num).toDouble(),
-          ));
-        }
-
-        InsightData? masConstante;
-        if (data['mas_constante'] != null) {
-          masConstante = InsightData(
-            name: data['mas_constante']['nombre'],
-            streak: data['mas_constante']['racha'] ?? 0,
-            rate: (data['mas_constante']['rate'] as num?)?.toDouble() ?? 0.0,
-          );
-        }
-
-        InsightData? oportunidad;
-        if (data['oportunidad_mejora'] != null) {
-          oportunidad = InsightData(
-            name: data['oportunidad_mejora']['nombre'],
-            rate: (data['oportunidad_mejora']['rate'] as num?)?.toDouble() ?? 0.0,
-          );
-        }
-
-        final consistenciaMes = data['consistencia_mes'] as List<dynamic>? ?? [];
-        final monthlyProgress = <ChartDataPoint>[];
-        for (var item in consistenciaMes) {
-          monthlyProgress.add(ChartDataPoint(
-            label: item['fecha'],
-            value: (item['activos'] as num).toDouble(),
-          ));
-        }
-
-        return HabitStats(
-          weeklyCompliancePercentage: (data['cumplimiento_global'] as num?)?.toDouble() ?? 0.0,
-          monthlyCompliancePercentage: (data['cumplimiento_global'] as num?)?.toDouble() ?? 0.0,
-          completedDays: data['total_cumplido'] ?? 0,
-          totalExpectedDays: data['total_esperado'] ?? 0,
-          currentStreak: data['racha_actual'] ?? 0,
-          maxStreak: data['racha_maxima'] ?? 0,
-          accumulatedPoints: data['puntos_totales'] ?? 0,
-          smartInsight: data['insight'] ?? 'Continúa así para mantener tu consistencia.',
-          weeklyProgress: weeklyProgress,
-          monthlyProgress: monthlyProgress,
-          mostConsistentHabit: masConstante,
-          improvementOpportunity: oportunidad,
-        );
+        return _mapToHabitStats(response.data as Map<String, dynamic>);
       } else {
         throw Exception('Failed to load habit stats');
       }

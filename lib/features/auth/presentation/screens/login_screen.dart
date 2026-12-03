@@ -41,6 +41,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
+  void _openForgotPasswordSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => _ForgotPasswordSheet(
+        initialEmail: _emailCtrl.text.trim(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
@@ -52,7 +66,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             content: Text(e.toString().replaceAll('Exception: ', '')),
             backgroundColor: Colors.red.shade600,
             behavior: SnackBarBehavior.floating,
-            margin: EdgeInsets.all(16),
+            margin: const EdgeInsets.all(16),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
         ),
@@ -66,7 +80,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           children: [
             // ── AppBar (Personalizado) ──
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Stack(
                 alignment: Alignment.center,
                 children: [
@@ -92,7 +106,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             // ── Contenido ──
             Expanded(
               child: SingleChildScrollView(
-                padding: EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
                 child: Column(
                   children: [
                     // Avatar Logo con Badge
@@ -109,7 +123,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               BoxShadow(
                                 color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.05),
                                 blurRadius: 10,
-                                offset: Offset(0, 4),
+                                offset: const Offset(0, 4),
                               ),
                             ],
                           ),
@@ -125,7 +139,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         Container(
                           width: 24,
                           height: 24,
-                          decoration: BoxDecoration(
+                          decoration: const BoxDecoration(
                             color: _kGreenBadge,
                             shape: BoxShape.circle,
                           ),
@@ -138,7 +152,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                       ],
                     ),
-                    SizedBox(height: 20),
+                    const SizedBox(height: 20),
 
                     // Títulos
                     Text(
@@ -150,17 +164,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         letterSpacing: -0.5,
                       ),
                     ),
-                    SizedBox(height: 8),
+                    const SizedBox(height: 8),
                     Text(
                       'Inicia sesión para continuar cuidando de tus\nhábitos y bienestar mental.',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 14, color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.4),
                     ),
-                    SizedBox(height: 28),
+                    const SizedBox(height: 28),
 
                     // Card del Formulario
                     Container(
-                      padding: EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
                       decoration: BoxDecoration(
                         color: Theme.of(context).colorScheme.surface,
                         borderRadius: BorderRadius.circular(24),
@@ -168,7 +182,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           BoxShadow(
                             color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.03),
                             blurRadius: 20,
-                            offset: Offset(0, 8),
+                            offset: const Offset(0, 8),
                           ),
                         ],
                       ),
@@ -186,7 +200,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 color: Theme.of(context).colorScheme.onSurface,
                               ),
                             ),
-                            SizedBox(height: 8),
+                            const SizedBox(height: 8),
                             _StyledField(
                               controller: _emailCtrl,
                               hint: 'marina@ejemplo.com',
@@ -198,7 +212,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 return null;
                               },
                             ),
-                            SizedBox(height: 20),
+                            const SizedBox(height: 20),
 
                             // ── Campo Contraseña ──
                             Text(
@@ -209,7 +223,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 color: Theme.of(context).colorScheme.onSurface,
                               ),
                             ),
-                            SizedBox(height: 8),
+                            const SizedBox(height: 8),
                             _StyledField(
                               controller: _passCtrl,
                               hint: '••••••••',
@@ -231,7 +245,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 return null;
                               },
                             ),
-                            SizedBox(height: 16),
+                            const SizedBox(height: 16),
 
                             // ── Recordar datos & Olvidaste contraseña ──
                             Row(
@@ -249,14 +263,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     onChanged: (v) => setState(() => _rememberMe = v!),
                                   ),
                                 ),
-                                SizedBox(width: 8),
+                                const SizedBox(width: 8),
                                 Text(
                                   'Recordar mis datos',
                                   style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant),
                                 ),
-                                Spacer(),
+                                const Spacer(),
                                 GestureDetector(
-                                  onTap: () {},
+                                  onTap: _openForgotPasswordSheet,
                                   child: Text(
                                     '¿Olvidaste tu contraseña?',
                                     style: TextStyle(
@@ -268,7 +282,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 ),
                               ],
                             ),
-                            SizedBox(height: 24),
+                            const SizedBox(height: 24),
 
                             // ── Botón Iniciar Sesión ──
                             SizedBox(
@@ -293,7 +307,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                           strokeWidth: 2.5,
                                         ),
                                       )
-                                    : Row(
+                                    : const Row(
                                         mainAxisAlignment: MainAxisAlignment.center,
                                         children: [
                                           Text(
@@ -309,14 +323,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       ),
                               ),
                             ),
-                            SizedBox(height: 24),
+                            const SizedBox(height: 24),
 
                             // ── Separador "O continúa con" ──
                             Row(
                               children: [
                                 Expanded(child: Divider(color: Theme.of(context).colorScheme.outlineVariant)),
                                 Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 12),
+                                  padding: const EdgeInsets.symmetric(horizontal: 12),
                                   child: Text(
                                     'O continúa con',
                                     style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
@@ -325,71 +339,45 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 Expanded(child: Divider(color: Theme.of(context).colorScheme.outlineVariant)),
                               ],
                             ),
-                            SizedBox(height: 20),
+                            const SizedBox(height: 20),
 
-                            // ── Botones Sociales ──
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: ElevatedButton.icon(
-                                    onPressed: () async {
-                                      await ref.read(authProvider.notifier).signInWithGoogle();
-                                    },
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-                                      foregroundColor: Theme.of(context).colorScheme.onSurface,
-                                      elevation: 0,
-                                      minimumSize: Size(0, 48),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                    ),
-                                    icon: Image.asset(
-                                      'assets/images/google_logo.png',
-                                      width: 18,
-                                      height: 18,
-                                      errorBuilder: (context, error, stackTrace) =>
-                                          Icon(Icons.g_mobiledata_rounded,
-                                              color: Colors.red, size: 22),
-                                    ),
-                                    label: Text(
-                                      'Google',
-                                      style: TextStyle(
-                                          fontWeight: FontWeight.w700, fontSize: 13),
-                                    ),
+                            // ── Botón Social (Google) ──
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton.icon(
+                                onPressed: () async {
+                                  await ref.read(authProvider.notifier).signInWithGoogle();
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                  foregroundColor: Theme.of(context).colorScheme.onSurface,
+                                  elevation: 0,
+                                  minimumSize: const Size(double.infinity, 48),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
                                 ),
-                                SizedBox(width: 12),
-                                Expanded(
-                                  child: ElevatedButton.icon(
-                                    onPressed: () async {
-                                      await ref.read(authProvider.notifier).signInWithFacebook();
-                                    },
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-                                      foregroundColor: Theme.of(context).colorScheme.onSurface,
-                                      elevation: 0,
-                                      minimumSize: Size(0, 48),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                    ),
-                                    icon: Icon(Icons.facebook, color: Colors.blue.shade700, size: 20),
-                                    label: Text(
-                                      'Facebook',
-                                      style: TextStyle(
-                                          fontWeight: FontWeight.w700, fontSize: 13),
-                                    ),
-                                  ),
+                                icon: Image.asset(
+                                  'assets/images/google_logo.png',
+                                  width: 18,
+                                  height: 18,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      const Icon(Icons.g_mobiledata_rounded,
+                                          color: Colors.red, size: 22),
                                 ),
-                              ],
+                                label: const Text(
+                                  'Continuar con Google',
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.w700, fontSize: 13),
+                                ),
+                              ),
                             ),
                           ],
                         ),
                       ),
                     ),
 
-                    SizedBox(height: 28),
+                    const SizedBox(height: 28),
 
                     // ── Regístrate gratis ──
                     GestureDetector(
@@ -398,7 +386,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         text: TextSpan(
                           style: TextStyle(fontSize: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
                           children: [
-                            TextSpan(text: '¿Aún no tienes cuenta? '),
+                            const TextSpan(text: '¿Aún no tienes cuenta? '),
                             TextSpan(
                               text: 'Regístrate gratis',
                               style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700),
@@ -407,14 +395,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                       ),
                     ),
-                    SizedBox(height: 16),
+                    const SizedBox(height: 16),
 
                     // ── Escudo de Seguridad ──
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(Icons.shield_outlined, size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Flexible(
                           child: Text(
                             'Tus datos de salud mental están 100% encriptados y\nprotegidos.',
@@ -472,7 +460,7 @@ class _StyledField extends StatelessWidget {
         suffixIcon: suffix,
         filled: true,
         fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-        contentPadding: EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+        contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
@@ -488,6 +476,149 @@ class _StyledField extends StatelessWidget {
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: Colors.red.shade400, width: 1.5),
+        ),
+      ),
+    );
+  }
+}
+
+class _ForgotPasswordSheet extends ConsumerStatefulWidget {
+  final String initialEmail;
+
+  const _ForgotPasswordSheet({required this.initialEmail});
+
+  @override
+  ConsumerState<_ForgotPasswordSheet> createState() =>
+      _ForgotPasswordSheetState();
+}
+
+class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
+  late final TextEditingController _emailCtrl;
+  bool _emailSent = false;
+  bool _loading = false;
+  String? _errorMsg;
+
+  @override
+  void initState() {
+    super.initState();
+    _emailCtrl = TextEditingController(text: widget.initialEmail);
+  }
+
+  @override
+  void dispose() {
+    _emailCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _sendResetEmail() async {
+    final email = _emailCtrl.text.trim();
+    if (email.isEmpty || !email.contains('@')) {
+      setState(() => _errorMsg = 'Ingresa un correo electrónico válido.');
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _errorMsg = null;
+    });
+    try {
+      await ref.read(authProvider.notifier).requestPasswordReset(email);
+      if (!mounted) return;
+      setState(() {
+        _emailSent = true;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _errorMsg = e.toString().replaceAll('Exception: ', '');
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(24, 24, 24, bottomInset + 24),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _emailSent ? '¡Revisa tu correo!' : 'Recuperar Contraseña',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _emailSent
+                  ? 'Si el correo está registrado en HabitApp, recibirás un mensaje con el botón para restablecer tu contraseña.'
+                  : 'Ingresa tu correo registrado y te enviaremos un enlace para restablecer tu contraseña.',
+              style: TextStyle(
+                fontSize: 13,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 16),
+            if (_errorMsg != null) ...[
+              Text(
+                _errorMsg!,
+                style: TextStyle(
+                  color: Colors.red.shade600,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (!_emailSent) ...[
+              _StyledField(
+                controller: _emailCtrl,
+                hint: 'tu-correo@ejemplo.com',
+                prefixIcon: Icons.mail_outline_rounded,
+                keyboardType: TextInputType.emailAddress,
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  onPressed: _loading ? null : _sendResetEmail,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Theme.of(context).colorScheme.surface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                  ),
+                  child: Text(_loading
+                      ? 'Enviando...'
+                      : 'Enviar enlace de recuperación'),
+                ),
+              ),
+            ] else ...[
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Theme.of(context).colorScheme.surface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                  ),
+                  child: const Text('Entendido'),
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );

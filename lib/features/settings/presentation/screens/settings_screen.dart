@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/auth/role_utils.dart';
+import '../../../coach/data/models/my_trainer_model.dart';
+import '../../../coach/data/repositories/coach_repository.dart';
+import '../../../coach/providers/coach_dashboard_provider.dart';
+import '../widgets/legal_document_sheet.dart';
 
 import '../../../auth/providers/auth_provider.dart';
 import '../../../profile/providers/profile_provider.dart';
@@ -32,7 +37,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void _showNotAvailableSnackBar() {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        const SnackBar(
           content: Text('Función no disponible en este momento'),
           backgroundColor: Colors.orange,
           duration: Duration(seconds: 2),
@@ -58,8 +63,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Cerrar Sesión', style: TextStyle(fontWeight: FontWeight.bold)),
-        content: Text('¿Estás seguro de que deseas salir de tu cuenta?'),
+        title: const Text('Cerrar Sesión', style: TextStyle(fontWeight: FontWeight.bold)),
+        content: const Text('¿Estás seguro de que deseas salir de tu cuenta?'),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         actions: [
           TextButton(
@@ -72,7 +77,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ref.read(authProvider.notifier).logout();
             },
             style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.secondary, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-            child: Text('Cerrar Sesión'),
+            child: const Text('Cerrar Sesión'),
           ),
         ],
       ),
@@ -99,30 +104,36 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               errorBuilder: (context, error, stackTrace) =>
                   Icon(Icons.extension, color: Theme.of(context).colorScheme.primary, size: 24),
             ),
-            SizedBox(width: 8),
+            const SizedBox(width: 8),
             Text(
               'HabitApp',
               style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.bold, fontSize: 18),
             ),
-            SizedBox(width: 4),
+            const SizedBox(width: 4),
             Text(
               'Ajustes',
               style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontWeight: FontWeight.normal, fontSize: 16),
             ),
           ],
         ),
-        actions: [],
+        actions: const [],
       ),
       body: SingleChildScrollView(
-        padding: EdgeInsets.all(20.0),
+        padding: const EdgeInsets.all(20.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildProfileCard(profileState, userStatsAsync),
-            SizedBox(height: 24),
+            if (canAccessCoachPortal(profileState.value?.nombrerol) ||
+                canAccessAdminPanel(profileState.value?.nombrerol)) ...[
+              const SizedBox(height: 24),
+              _buildSectionHeader('PANELES DE GESTIÓN', Icons.workspace_premium_outlined),
+              _buildRolePanelsCard(profileState.value?.nombrerol),
+            ],
+            const SizedBox(height: 24),
             _buildSectionHeader('PREFERENCIAS DE LA APP', Icons.tune),
             _buildThemeCard(themeMode),
-            SizedBox(height: 12),
+            const SizedBox(height: 12),
             _buildToggleCard(
               'Activar notificaciones',
               'Recibir avisos y recordatorios de\nhábitos',
@@ -137,20 +148,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 }
               },
             ),
-            SizedBox(height: 12),
+            const SizedBox(height: 12),
             _buildSoundCard(),
-            SizedBox(height: 24),
+            const SizedBox(height: 24),
             _buildSectionHeader('BIENESTAR Y PRIVACIDAD', Icons.shield_outlined),
             _buildPrivacyContainer(),
-            SizedBox(height: 24),
+            const SizedBox(height: 24),
             _buildSectionHeader('CUENTAS VINCULADAS', Icons.link),
             _buildLinkedAccountsCard(),
-            SizedBox(height: 24),
-            _buildSectionHeader('ACOMPAÑAMIENTO', Icons.psychology_outlined),
-            _buildCoachCard(),
-            SizedBox(height: 12),
-            _buildHelpCard(),
-            SizedBox(height: 32),
+            const SizedBox(height: 24),
+            _buildSectionHeader('ACOMPAÑAMIENTO PROFESIONAL', Icons.psychology_outlined),
+            _buildCoachCard(ref.watch(myTrainersProvider)),
+            const SizedBox(height: 12),
+            _buildLegalCard(),
+            const SizedBox(height: 32),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
@@ -159,12 +170,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 label: Text('Cerrar sesión', style: TextStyle(color: Theme.of(context).colorScheme.secondary, fontWeight: FontWeight.bold)),
                 style: OutlinedButton.styleFrom(
                   side: BorderSide(color: Theme.of(context).colorScheme.secondary),
-                  padding: EdgeInsets.symmetric(vertical: 16),
+                  padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 ),
               ),
             ),
-            SizedBox(height: 16),
+            const SizedBox(height: 16),
             Center(
               child: Text(
                 'HabitApp versión 2.4.1 (Build 418)\n© 2026 HabitApp Inc. Hecho con serenidad.',
@@ -172,7 +183,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 10),
               ),
             ),
-            SizedBox(height: 48), // Padding bottom for the BottomAppBar
+            const SizedBox(height: 48), // Padding bottom for the BottomAppBar
           ],
         ),
       ),
@@ -181,11 +192,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Widget _buildProfileCard(AsyncValue profileState, AsyncValue userStatsAsync) {
     return Container(
-      padding: EdgeInsets.all(20),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(24),
-        boxShadow: [BoxShadow(color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.02), blurRadius: 10, offset: Offset(0, 4))],
+        boxShadow: [BoxShadow(color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.02), blurRadius: 10, offset: const Offset(0, 4))],
       ),
       child: Column(
         children: [
@@ -204,14 +215,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     width: 14,
                     height: 14,
                     decoration: BoxDecoration(
-                      color: Color(0xFF0F8A5D),
+                      color: const Color(0xFF0F8A5D),
                       shape: BoxShape.circle,
                       border: Border.all(color: Theme.of(context).colorScheme.surface, width: 2),
                     ),
                   )
                 ],
               ),
-              SizedBox(width: 16),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -223,7 +234,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     Row(
                       children: [
                         Container(width: 6, height: 6, decoration: BoxDecoration(color: Theme.of(context).colorScheme.secondary, shape: BoxShape.circle)),
-                        SizedBox(width: 6),
+                        const SizedBox(width: 6),
                         Text(profileState.value?.nombrerol ?? 'Nivel 4 - Serenidad', style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
                       ],
                     ),
@@ -231,7 +242,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
               Container(
-                padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(20),
@@ -240,14 +251,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(Icons.local_fire_department, color: Theme.of(context).colorScheme.primary, size: 14),
-                    SizedBox(width: 4),
+                    const SizedBox(width: 4),
                     Text('${userStatsAsync.value?.rachaActual ?? 0} días', style: TextStyle(color: Theme.of(context).colorScheme.primary, fontSize: 10, fontWeight: FontWeight.bold)),
                   ],
                 ),
               ),
             ],
           ),
-          SizedBox(height: 20),
+          const SizedBox(height: 20),
           Row(
             children: [
               Expanded(
@@ -257,13 +268,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   label: Text('Ver perfil', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.bold)),
                   style: FilledButton.styleFrom(
                     backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-                    padding: EdgeInsets.symmetric(vertical: 12),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     elevation: 0,
                   ),
                 ),
               ),
-              SizedBox(width: 12),
+              const SizedBox(width: 12),
               Container(
                 width: 44,
                 height: 44,
@@ -285,7 +296,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Widget _buildSectionHeader(String title, IconData trailingIcon) {
     return Padding(
-      padding: EdgeInsets.only(bottom: 12, left: 4, right: 4),
+      padding: const EdgeInsets.only(bottom: 12, left: 4, right: 4),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -299,13 +310,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
+  int _themeModeToIndex(ThemeMode mode) {
+    if (mode == ThemeMode.dark) return 0;
+    if (mode == ThemeMode.light) return 1;
+    return 2;
+  }
+
   Widget _buildThemeCard(ThemeMode currentThemeMode) {
-    int selectedIndex = currentThemeMode == ThemeMode.dark ? 0 
-                      : currentThemeMode == ThemeMode.light ? 1 
-                      : 2;
+    final selectedIndex = _themeModeToIndex(currentThemeMode);
 
     return Container(
-      padding: EdgeInsets.all(20),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(24),
@@ -320,7 +335,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 backgroundColor: Theme.of(context).colorScheme.secondary.withValues(alpha: 0.1),
                 child: Icon(Icons.light_mode_outlined, color: Theme.of(context).colorScheme.secondary, size: 18),
               ),
-              SizedBox(width: 16),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -332,9 +347,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ],
           ),
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
           Container(
-            padding: EdgeInsets.all(4),
+            padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
               color: Theme.of(context).scaffoldBackgroundColor,
               borderRadius: BorderRadius.circular(20),
@@ -358,17 +373,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       child: GestureDetector(
         onTap: () => onTap(index),
         child: Container(
-          padding: EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
             color: isSelected ? Theme.of(context).colorScheme.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(16),
-            boxShadow: isSelected ? [BoxShadow(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3), blurRadius: 4, offset: Offset(0, 2))] : [],
+            boxShadow: isSelected ? [BoxShadow(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3), blurRadius: 4, offset: const Offset(0, 2))] : [],
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(icon, size: 16, color: isSelected ? Theme.of(context).colorScheme.surface : Theme.of(context).colorScheme.onSurface),
-              SizedBox(width: 6),
+              const SizedBox(width: 6),
               Text(text, style: TextStyle(color: isSelected ? Theme.of(context).colorScheme.surface : Theme.of(context).colorScheme.onSurface, fontWeight: isSelected ? FontWeight.bold : FontWeight.w500, fontSize: 12)),
             ],
           ),
@@ -379,16 +394,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Widget _buildToggleCard(String title, String subtitle, IconData icon, bool value, Function(bool) onChanged) {
     return Container(
-      padding: EdgeInsets.all(20),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(24)),
       child: Row(
         children: [
           CircleAvatar(
             radius: 18,
-            backgroundColor: Color(0xFFE8F5E9),
-            child: Icon(icon, color: Color(0xFF0F8A5D), size: 18),
+            backgroundColor: const Color(0xFFE8F5E9),
+            child: Icon(icon, color: const Color(0xFF0F8A5D), size: 18),
           ),
-          SizedBox(width: 16),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -413,7 +428,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Widget _buildSoundCard() {
     return Container(
-      padding: EdgeInsets.all(20),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(24),
@@ -426,9 +441,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               CircleAvatar(
                 radius: 18,
                 backgroundColor: Colors.orange.withValues(alpha: 0.1),
-                child: Icon(Icons.hearing_outlined, color: Colors.orange, size: 18),
+                child: const Icon(Icons.hearing_outlined, color: Colors.orange, size: 18),
               ),
-              SizedBox(width: 16),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -440,11 +455,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ],
           ),
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
           Row(
             children: [
               _buildSoundButton('Activado', Icons.notifications_active_outlined, 0),
-              SizedBox(width: 16),
+              const SizedBox(width: 16),
               _buildSoundButton('Desactivado', Icons.volume_off_outlined, 1),
             ],
           )
@@ -459,17 +474,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       child: GestureDetector(
         onTap: () => _playSound(index),
         child: Container(
-          padding: EdgeInsets.symmetric(vertical: 12),
+          padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
             color: isSelected ? Theme.of(context).colorScheme.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: isSelected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.outlineVariant, width: 1.5),
-            boxShadow: isSelected ? [BoxShadow(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3), blurRadius: 4, offset: Offset(0, 2))] : [],
+            boxShadow: isSelected ? [BoxShadow(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3), blurRadius: 4, offset: const Offset(0, 2))] : [],
           ),
           child: Column(
             children: [
               Icon(icon, size: 20, color: isSelected ? Theme.of(context).colorScheme.surface : Theme.of(context).colorScheme.onSurfaceVariant),
-              SizedBox(height: 6),
+              const SizedBox(height: 6),
               Text(
                 text,
                 style: TextStyle(
@@ -518,7 +533,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Widget _buildPrivacyTile(String title, String subtitle, IconData icon, Color iconColor, bool value, Function(bool) onChanged, {Color? subtitleDotColor}) {
     return Padding(
-      padding: EdgeInsets.all(20),
+      padding: const EdgeInsets.all(20),
       child: Row(
         children: [
           CircleAvatar(
@@ -526,7 +541,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             backgroundColor: iconColor.withValues(alpha: 0.1),
             child: Icon(icon, color: iconColor, size: 18),
           ),
-          SizedBox(width: 16),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -536,7 +551,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   children: [
                     if (subtitleDotColor != null) ...[
                       Container(width: 4, height: 4, decoration: BoxDecoration(color: subtitleDotColor, shape: BoxShape.circle)),
-                      SizedBox(width: 4),
+                      const SizedBox(width: 4),
                     ],
                     Expanded(child: Text(subtitle, style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant))),
                   ],
@@ -557,13 +572,128 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  Widget _buildCoachCard() {
+  Future<void> _confirmUnlinkTrainer(MyTrainerInfo trainer) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Desvincular entrenador'),
+        content: Text('¿Deseas desvincularte de ${trainer.fullName}?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Desvincular'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      await ref.read(coachRepositoryProvider).unlinkMyTrainer(trainer.idEntrenador);
+      ref.invalidate(myTrainersProvider);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Entrenador desvinculado correctamente'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString().replaceFirst('Exception: ', '')),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    }
+  }
+
+  Widget _buildCoachCard(AsyncValue<List<MyTrainerInfo>> trainersAsync) {
+    final cs = Theme.of(context).colorScheme;
+    return trainersAsync.when(
+      loading: () => Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: cs.surface,
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: const Center(child: CircularProgressIndicator()),
+      ),
+      error: (_, _) => _buildNoTrainerCard(cs),
+      data: (trainers) {
+        if (trainers.isEmpty) {
+          return _buildNoTrainerCard(cs);
+        }
+        return Column(
+          children: trainers.map((tr) => _buildLinkedTrainerCard(tr, cs)).toList(),
+        );
+      },
+    );
+  }
+
+  Widget _buildNoTrainerCard(ColorScheme cs) {
     return Container(
-      padding: EdgeInsets.all(20),
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        color: cs.surface,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Theme.of(context).colorScheme.surfaceContainerHighest),
+        border: Border.all(color: cs.surfaceContainerHighest),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: cs.primary.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Icon(Icons.groups_outlined, color: cs.primary, size: 24),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'No tienes un entrenador vinculado actualmente',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+              color: cs.onSurface,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Conéctate con un especialista certificado en la comunidad para recibir rutinas de hábitos personalizadas y seguimiento diario.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+          ),
+          const SizedBox(height: 14),
+          FilledButton.icon(
+            onPressed: () => context.go('/community'),
+            icon: const Icon(Icons.explore_outlined, size: 18),
+            label: const Text('Explorar Entrenadores en Comunidad'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLinkedTrainerCard(MyTrainerInfo trainer, ColorScheme cs) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: cs.surface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: cs.surfaceContainerHighest),
       ),
       child: Column(
         children: [
@@ -571,98 +701,186 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.orange.withValues(alpha: 0.1),
+                  color: Colors.green.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.orange.shade300),
                 ),
-                child: Row(
-                  children: [
-                    Icon(Icons.calendar_today_outlined, size: 12, color: Colors.orange.shade800),
-                    SizedBox(width: 4),
-                    Text('Próxima sesión', style: TextStyle(color: Colors.orange.shade800, fontSize: 10, fontWeight: FontWeight.bold)),
-                  ],
+                child: const Text(
+                  'Supervisión Activa',
+                  style: TextStyle(
+                    color: Colors.green,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
-              Text('En 2 días', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11, fontWeight: FontWeight.bold)),
+              if (trainer.fechaInicio != null && trainer.fechaInicio!.isNotEmpty)
+                Text(
+                  'Desde ${trainer.fechaInicio}',
+                  style: TextStyle(
+                    color: cs.onSurfaceVariant,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
             ],
           ),
-          SizedBox(height: 16),
+          const SizedBox(height: 14),
           Row(
             children: [
               CircleAvatar(
-                radius: 20,
-                backgroundColor: Theme.of(context).colorScheme.outlineVariant,
-                backgroundImage: AssetImage('assets/images/paisaje-dashboard.png'), // placeholder
+                radius: 22,
+                backgroundColor: cs.primary.withValues(alpha: 0.15),
+                backgroundImage: trainer.avatarUrl != null && trainer.avatarUrl!.isNotEmpty
+                    ? NetworkImage(trainer.avatarUrl!)
+                    : null,
+                child: trainer.avatarUrl == null || trainer.avatarUrl!.isEmpty
+                    ? Icon(Icons.person_outline, color: cs.primary)
+                    : null,
               ),
-              SizedBox(width: 12),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Dra. Elena Vidal', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Theme.of(context).colorScheme.onSurface)),
-                    Text('Especialista en hábitos - Mindfulness', style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                    Text(
+                      trainer.fullName,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: cs.onSurface,
+                      ),
+                    ),
+                    Text(
+                      trainer.especialidad,
+                      style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                    ),
                   ],
                 ),
               ),
+              IconButton(
+                tooltip: 'Desvincular entrenador',
+                icon: const Icon(Icons.link_off_rounded, color: Colors.redAccent),
+                onPressed: () => _confirmUnlinkTrainer(trainer),
+              ),
             ],
           ),
-          SizedBox(height: 16),
-          Container(
-            padding: EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Theme.of(context).scaffoldBackgroundColor,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.event, color: Theme.of(context).colorScheme.primary, size: 16),
-                    SizedBox(width: 8),
-                    Text('Jueves, 18:00 hrs (45 min)', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 12, fontWeight: FontWeight.bold)),
-                  ],
-                ),
-                Text('Ver enlace', style: TextStyle(color: Theme.of(context).colorScheme.secondary, fontSize: 11, fontWeight: FontWeight.bold)),
-              ],
-            ),
-          )
         ],
       ),
     );
   }
 
-  Widget _buildHelpCard() {
+  Widget _buildLegalCard() {
+    final cs = Theme.of(context).colorScheme;
     return Container(
-      padding: EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        color: cs.surface,
         borderRadius: BorderRadius.circular(24),
       ),
-      child: Row(
+      child: Column(
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: Theme.of(context).scaffoldBackgroundColor,
-              borderRadius: BorderRadius.circular(12),
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+            leading: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(Icons.privacy_tip_outlined, color: cs.primary, size: 20),
             ),
-            child: Icon(Icons.help_outline, color: Theme.of(context).colorScheme.onSurface, size: 20),
-          ),
-          SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Centro de Ayuda y\nPreguntas', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Theme.of(context).colorScheme.onSurface, height: 1.2)),
-                Text('Guías rápidas, FAQs y soporte técnico', style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant)),
-              ],
+            title: Text(
+              'Política de Privacidad',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: cs.onSurface),
             ),
+            subtitle: Text(
+              'Cómo protegemos y tratamos tus datos',
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+            ),
+            trailing: Icon(Icons.chevron_right, color: cs.onSurfaceVariant, size: 20),
+            onTap: () => showLegalDocumentSheet(context, LegalDocumentType.privacy),
           ),
-          Icon(Icons.chevron_right, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 20),
+          const Divider(height: 1, indent: 20, endIndent: 20),
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+            leading: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(Icons.gavel_outlined, color: cs.secondary, size: 20),
+            ),
+            title: Text(
+              'Condiciones del Servicio',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: cs.onSurface),
+            ),
+            subtitle: Text(
+              'Términos de uso y convivencia en HabitApp',
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+            ),
+            trailing: Icon(Icons.chevron_right, color: cs.onSurfaceVariant, size: 20),
+            onTap: () => showLegalDocumentSheet(context, LegalDocumentType.terms),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRolePanelsCard(String? roleName) {
+    final showCoach = canAccessCoachPortal(roleName);
+    final showAdmin = canAccessAdminPanel(roleName);
+    final cs = Theme.of(context).colorScheme;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: cs.surface,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: cs.shadow.withValues(alpha: 0.02),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          if (showCoach)
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              leading: Icon(Icons.fitness_center_rounded, color: cs.primary),
+              title: const Text(
+                'Portal del Entrenador',
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+              ),
+              subtitle: Text(
+                'Gestiona alumnos, rutinas y recomendaciones',
+                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
+              ),
+              trailing: Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
+              onTap: () => context.push('/coach'),
+            ),
+          if (showCoach && showAdmin)
+            const Divider(height: 1, indent: 20, endIndent: 20),
+          if (showAdmin)
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              leading: Icon(Icons.admin_panel_settings_outlined, color: cs.secondary),
+              title: const Text(
+                'Panel de Administración',
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+              ),
+              subtitle: Text(
+                'Gestión de usuarios, roles y moderación comunitaria',
+                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
+              ),
+              trailing: Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
+              onTap: () => context.push('/admin'),
+            ),
         ],
       ),
     );
@@ -673,45 +891,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.02), blurRadius: 10, offset: Offset(0, 4))],
+        boxShadow: [BoxShadow(color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.02), blurRadius: 10, offset: const Offset(0, 4))],
       ),
       child: Column(
         children: [
           ListTile(
-            contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
             leading: Image.asset('assets/images/google_logo.png', width: 24, height: 24, errorBuilder: (c,e,s) => const Icon(Icons.g_mobiledata, size: 32)),
-            title: Text('Google', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+            title: const Text('Google', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
             subtitle: Text('Vincular cuenta', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13)),
             trailing: TextButton(
               onPressed: () async {
                 final scaffoldMessenger = ScaffoldMessenger.of(context);
                 try {
                   await ref.read(authProvider.notifier).linkWithGoogle();
-                  scaffoldMessenger.showSnackBar(SnackBar(content: Text('Cuenta de Google vinculada'), backgroundColor: Colors.green));
+                  scaffoldMessenger.showSnackBar(const SnackBar(content: Text('Cuenta de Google vinculada'), backgroundColor: Colors.green));
                 } catch(e) {
                   scaffoldMessenger.showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: Colors.red));
                 }
               },
-              child: Text('Vincular'),
-            ),
-          ),
-          Divider(height: 1, indent: 20, endIndent: 20),
-          ListTile(
-            contentPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-            leading: Icon(Icons.facebook, color: Colors.blue, size: 28),
-            title: Text('Facebook', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
-            subtitle: Text('Vincular cuenta', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13)),
-            trailing: TextButton(
-              onPressed: () async {
-                final scaffoldMessenger = ScaffoldMessenger.of(context);
-                try {
-                  await ref.read(authProvider.notifier).linkWithFacebook();
-                  scaffoldMessenger.showSnackBar(SnackBar(content: Text('Cuenta de Facebook vinculada'), backgroundColor: Colors.green));
-                } catch(e) {
-                  scaffoldMessenger.showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: Colors.red));
-                }
-              },
-              child: Text('Vincular'),
+              child: const Text('Vincular'),
             ),
           ),
         ],

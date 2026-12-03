@@ -36,9 +36,14 @@ class HabitsRepository {
       }
       return [];
     } on DioException catch (e) {
-      throw Exception(
-        e.response?.data['message'] ?? 'Error al obtener los hábitos del dashboard',
-      );
+      final responseData = e.response?.data;
+      final serverMessage =
+          responseData is Map<String, dynamic> ? responseData['message'] : null;
+      final detail = serverMessage ??
+          (e.response?.statusCode != null
+              ? 'Error HTTP ${e.response?.statusCode} al obtener los hábitos del dashboard'
+              : 'No se pudo conectar con el servidor (${e.type.name})');
+      throw Exception(detail);
     }
   }
 
@@ -61,11 +66,11 @@ class HabitsRepository {
   /// Obtiene todas las categorías de hábitos registradas en el backend
   Future<List<CategoryModel>> getCategorias() async {
     final defaultCategories = [
-      CategoryModel(id: 'cat-salud', nombre: 'Salud', icono: 'salud'),
-      CategoryModel(id: 'cat-deporte', nombre: 'Deporte', icono: 'deporte'),
-      CategoryModel(id: 'cat-lectura', nombre: 'Lectura', icono: 'lectura'),
-      CategoryModel(id: 'cat-mente', nombre: 'Mindfulness', icono: 'mindfulness'),
-      CategoryModel(id: 'cat-agua', nombre: 'Agua & Nutrición', icono: 'agua'),
+      const CategoryModel(id: 'cat-salud', nombre: 'Salud', icono: 'salud'),
+      const CategoryModel(id: 'cat-deporte', nombre: 'Deporte', icono: 'deporte'),
+      const CategoryModel(id: 'cat-lectura', nombre: 'Lectura', icono: 'lectura'),
+      const CategoryModel(id: 'cat-mente', nombre: 'Mindfulness', icono: 'mindfulness'),
+      const CategoryModel(id: 'cat-agua', nombre: 'Agua & Nutrición', icono: 'agua'),
     ];
 
     try {
